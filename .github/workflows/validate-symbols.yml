@@ -1,0 +1,30 @@
+name: Validate Binance Spot USDT Symbols
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install report dependency
+        run: python -m pip install --disable-pip-version-check openpyxl==3.1.5
+      - name: Validate symbols against public Binance Spot metadata
+        run: python src/validate_symbols.py
+      - name: Upload validation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: binance-symbol-validation-report
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
