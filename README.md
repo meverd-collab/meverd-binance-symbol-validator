@@ -1,25 +1,35 @@
 # Binance Spot USDT Symbol Validator
 
-A read-only validator for base-asset tickers against Binance Spot USDT market metadata.
+A read-only full-market inventory of Binance USDT-quoted pairs, generated directly from Binance public exchange metadata.
 
-## Input
+## Data source and selection
 
-Put one base ticker per line in `data/symbols.txt`. Keep duplicate lines: they are counted in the Duplicates sheet. The validator also accepts an optional `USDT` suffix and strips it before checking.
+The workflow requests `GET /api/v3/exchangeInfo` from Binance's public market-data endpoint. It enumerates **every returned symbol whose `quoteAsset` is `USDT`**. It does not depend on `data/symbols.txt`.
 
-## Validation rules
+A pair is classified as `active_spot_usdt` when all of the following are true:
 
-A pair is `ACTIVE_SPOT_USDT` only when the exact `BASEUSDT` market exists, `quoteAsset` is `USDT`, `status` is `TRADING`, and `isSpotTradingAllowed` is true. Existing but unavailable markets are `INACTIVE_OR_NOT_SPOT`; absent pairs are `PAIR_NOT_FOUND`.
+- `quoteAsset == "USDT"`
+- `status == "TRADING"`
+- `isSpotTradingAllowed == true`
+
+The Excel workbook also retains every USDT-quoted pair, including pairs that are not currently active for Spot, together with their reported status and Spot permission.
 
 ## Run
 
-GitHub Actions → **Validate Binance Spot USDT Symbols** → **Run workflow**. The workflow is manual-only (`workflow_dispatch`). It downloads public exchange metadata and creates an Excel workbook, CSV, and JSON summary as a downloadable artifact.
+GitHub Actions → **Validate Binance Spot USDT Symbols** → **Run workflow**.
 
-## Safety
-
-This project reads public market metadata only. It does not request candles, use account credentials, call trading endpoints, or place orders. It does not modify the separate trading scanner.
+The workflow is manual-only (`workflow_dispatch`). It downloads public exchange metadata and creates Excel, CSV, and JSON reports as a downloadable artifact.
 
 ## Outputs
 
-- `output/binance_spot_usdt_validation.xlsx` (Validation, Duplicates, Summary sheets)
-- `output/binance_spot_usdt_validation.csv`
-- `output/validation_summary.json`
+- `output/binance_spot_usdt_validation.xlsx`
+  - `All_USDT_Pairs`: every USDT-quoted symbol returned by Binance
+  - `Active_Spot_USDT`: only pairs meeting all three active Spot conditions
+  - `Summary`: timestamp, source, counts, and safety metadata
+- `output/binance_all_usdt_pairs.csv`: all USDT-quoted pairs
+- `output/binance_active_spot_usdt_symbols.csv`: active Spot/USDT pairs
+- `output/validation_summary.json`: machine-readable run summary
+
+## Safety
+
+This project reads public exchange metadata only. It does not request prices or candles, use account credentials, call private account endpoints, or place orders. The existing `data/symbols.txt` file is retained for reference but is not used by this full-market inventory. The workflow remains manual-only and does not modify the separate trading scanner.
